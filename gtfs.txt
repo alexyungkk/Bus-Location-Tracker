@@ -1,0 +1,44 @@
+id: "530"
+vehicle {
+  trip {
+    trip_id: "4694723"
+    start_date: "20261224"
+    route_id: "320"
+    direction_id: 1
+  }
+  position {
+    latitude: 44.6683502
+    longitude: -63.5801
+    bearing: 220
+    odometer: 34005.438719999991
+    speed: 15.6464
+  }
+  current_stop_sequence: 11
+  timestamp: 1798120523
+  stop_id: "6108"
+  vehicle {
+    id: "2530"
+    label: "530"
+  }
+}
+id: "720"
+vehicle {
+  trip {
+    trip_id: "4695917"
+    start_date: "20261224"
+    route_id: "5"
+  }
+  position {
+    latitude: 44.6510582
+    longitude: -63.5761909
+    bearing: 148
+    odometer: 64.373759999998626
+  }
+  current_stop_sequence: 1
+  timestamp: 1798120514
+  stop_id: "6105"
+  vehicle {
+    id: "2720"
+    label: "720"
+  }
+}
