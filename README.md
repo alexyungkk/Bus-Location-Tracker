@@ -7,7 +7,7 @@ An Streamlit app that displays real-time bus locations, allowing users to track 
 ### Tech Stack
 
 - **Language:** Python 3.x
-- **Framework:** Streamlit (Web UI)
+- **Framework:** Streamlit (Web UI), folium (Map)
 - **Environment:** Virtual Environment (`.venv`)
 
 ### Source
