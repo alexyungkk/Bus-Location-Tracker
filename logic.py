@@ -1,78 +1,73 @@
+import streamlit as st
 from google.transit import gtfs_realtime_pb2
 from streamlit_folium import st_folium
 import requests
 import folium
 import re
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 # creating an empty message object
 feed = gtfs_realtime_pb2.FeedMessage()
 
-response = requests.get('https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb')
-# deserializes binary data into a structured Protobuf message object
-feed.ParseFromString(response.content)
+def getResponse():
+    response = requests.get('https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb')
+    # deserializes binary data into a structured Protobuf message object
+    feed.ParseFromString(response.content)
+    return feed
 
 def regexVali(inputText):
     pattern = re.compile(r"^(?=(?:[AB]*[0-9]){0,3}[AB]*$)[0-9]*(?:[AB][0-9]*)?$")
     return pattern.match(inputText)
 
 def addMarker(entity, busImage, map):
-        busAngle = (360 - entity.vehicle.position.bearing)
+        data = entity.vehicle
+        busAngle = (360 - data.position.bearing)
         busIcon = folium.features.CustomIcon(busImage.rotate(busAngle, expand=False))
-        busLat = entity.vehicle.position.latitude
-        busLong = entity.vehicle.position.longitude
-        busRoute_id = entity.vehicle.trip.route_id
-        busSpeed = f"{(entity.vehicle.position.speed * 60 * 60 / 1000):.2f}"
-        
+        busLat = data.position.latitude
+        busLong = data.position.longitude
+        busRoute_id = data.trip.route_id
+        busSpeed = f"{(data.position.speed * 60 * 60 / 1000):.2f}"
+        busTime = data.timestamp
+
         folium.Marker(
             location=[busLat, busLong],
-            tooltip= f"Route: {busRoute_id}, \n Bearing: {busAngle}",
+            tooltip= f"ID: {entity.id}, Route: {busRoute_id}, Time: {gtfs_time_to_datetime(busTime)}",
             popup= f"speed: {busSpeed} km/h",
             icon=busIcon
         ).add_to(map)
-
 
 def routeExist (userInput):    
      for entity in feed.entity:
         if entity.vehicle.trip.route_id == userInput:
             return True
-
      
 def displayAllBuses(busImage, map):
     for entity in feed.entity:
         addMarker(entity, busImage, map)
-        # busAngle = (360 - entity.vehicle.position.bearing)
-        # busIcon = folium.features.CustomIcon(busImage.rotate(busAngle, expand=False))
-        # busLat = entity.vehicle.position.latitude
-        # busLong = entity.vehicle.position.longitude
-        # busRoute_id = entity.vehicle.trip.route_id
-        # busSpeed = entity.vehicle.position.speed
-        
-        # folium.Marker(
-        #     location=[busLat, busLong],
-        #     tooltip= f"Route: {busRoute_id}, \n Bearing: {busAngle}",
-        #     popup= f"speed: {busSpeed} km/h",
-        #     icon=busIcon
-        # ).add_to(map)
 
 def displayUserRoute(busImage, userInput, map):
     for entity in feed.entity:
-        if userInput in entity.vehicle.trip.route_id:
+        if entity.vehicle.trip.route_id == userInput:
             addMarker(entity, busImage, map)
         else:
             continue
-            
-            # busAngle = (360 - entity.vehicle.position.bearing)
-            # busIcon = folium.features.CustomIcon(busImage.rotate(busAngle, expand=False))
-            # busLat = entity.vehicle.position.latitude
-            # busLong = entity.vehicle.position.longitude
-            # busRoute_id = entity.vehicle.trip.route_id
-            # busSpeed = entity.vehicle.position.speed
-            # folium.Marker(
-            #     location=[busLat, busLong],
-            #     tooltip= f"Route: {busRoute_id}, \n Bearing: {busAngle}",
-            #     popup= f"speed: {busSpeed} km/h",
-            #     icon=busIcon
-            # ).add_to(map)
+
+def gtfs_time_to_datetime(gtfs_time):
+    if gtfs_time:
+        halifaxTZ = ZoneInfo("America/Halifax")
+        date_object = datetime.fromtimestamp(gtfs_time, tz=halifaxTZ).time()
+    else:
+        date_object = "Not Available"
+    return date_object
+
+def headerTime():
+    halifaxTZ = ZoneInfo("America/Halifax")
+    headerTime = datetime.fromtimestamp(feed.header.timestamp, tz=halifaxTZ).time()
+    return headerTime
+
+print(datetime.fromtimestamp(feed.header.timestamp, tz=ZoneInfo("America/Halifax")).time())
+
 
 # with open("VehiclePositions.pb", "rb") as f:
 #     feed.ParseFromString(f.read())

@@ -3,30 +3,44 @@ from streamlit_folium import st_folium
 from PIL import Image
 import logic
 import folium
+import time
 
 routeFound = False
+testTime = 0
 
-st.title("Welcome to Bus Tracker")
+@st.fragment(run_every="10s")
+def main():
+    logic.getResponse()
+    st.title("Welcome to Bus Tracker")
 
-userRoute = st.text_input("Which route would you like to see?").title()
-busImage = Image.open('HalifaxBus.png').resize((60, 60))
-m = folium.Map(location=(44.645, -63.62), zoom_start=14)
+    userRoute = st.text_input("Which route would you like to see?").title()
+    busImage = Image.open('HalifaxBus.png').resize((60, 60))
+    m = folium.Map(location=(44.645, -63.62), zoom_start=14)
+    fg = folium.FeatureGroup(name="Marker")
 
-if not userRoute:
-    logic.displayAllBuses(busImage, m)
-else:
-    if not logic.regexVali(userRoute):
-        st.warning("Please enter a valid route!")    
+    if not userRoute:
+        logic.displayAllBuses(busImage, fg)
     else:
-        routeFound = logic.routeExist(userRoute)
-        print(logic.routeExist(userRoute))
-        if routeFound:
-            logic.displayUserRoute(busImage, userRoute, m)
+        if not logic.regexVali(userRoute):
+            st.warning("Please enter a valid route!")    
         else:
-            st.warning(f"Route {userRoute} does not exist")
+            routeFound = logic.routeExist(userRoute)
+            if routeFound:
+                logic.displayUserRoute(busImage, userRoute, fg)
+                
+            else:
+                st.warning(f"Route {userRoute} does not exist")
+    
+    st_folium(m,key="new", feature_group_to_add=fg,width = 800)
 
-st_data = st_folium(m, width = 800)
+main()
 
+
+
+
+
+if st.button("Time Stamp"):
+    st.write(logic.headerTime())
 
 
 
