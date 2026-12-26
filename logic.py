@@ -11,10 +11,10 @@ from zoneinfo import ZoneInfo
 feed = gtfs_realtime_pb2.FeedMessage()
 
 def getResponse():
-    response = requests.get('https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb')
+    response = requests.get('https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb', timeout=1)
+    response.raise_for_status()
     # deserializes binary data into a structured Protobuf message object
     feed.ParseFromString(response.content)
-    return feed
 
 def regexVali(inputText):
     pattern = re.compile(r"^(?=(?:[AB]*[0-9]){0,3}[AB]*$)[0-9]*(?:[AB][0-9]*)?$")
@@ -66,7 +66,7 @@ def headerTime():
     headerTime = datetime.fromtimestamp(feed.header.timestamp, tz=halifaxTZ).time()
     return headerTime
 
-print(datetime.fromtimestamp(feed.header.timestamp, tz=ZoneInfo("America/Halifax")).time())
+# print(datetime.fromtimestamp(feed.header.timestamp, tz=ZoneInfo("America/Halifax")).time())
 
 
 # with open("VehiclePositions.pb", "rb") as f:

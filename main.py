@@ -3,14 +3,14 @@ from streamlit_folium import st_folium
 from PIL import Image
 import logic
 import folium
-import time
+import requests
+import google.protobuf.message
 
 routeFound = False
 testTime = 0
 
 @st.fragment(run_every="10s")
 def main():
-    logic.getResponse()
     st.title("Welcome to Bus Tracker")
 
     userRoute = st.text_input("Which route would you like to see?").title()
@@ -18,29 +18,46 @@ def main():
     m = folium.Map(location=(44.645, -63.62), zoom_start=14)
     fg = folium.FeatureGroup(name="Marker")
 
-    if not userRoute:
-        logic.displayAllBuses(busImage, fg)
-    else:
-        if not logic.regexVali(userRoute):
-            st.warning("Please enter a valid route!")    
+    try:
+        logic.getResponse()
+        if not userRoute:
+            logic.displayAllBuses(busImage, fg)
         else:
-            routeFound = logic.routeExist(userRoute)
-            if routeFound:
-                logic.displayUserRoute(busImage, userRoute, fg)
-                
+            if not logic.regexVali(userRoute):
+                st.warning("Please enter a valid route!")    
             else:
-                st.warning(f"Route {userRoute} does not exist")
+                routeFound = logic.routeExist(userRoute)
+                if routeFound:
+                    logic.displayUserRoute(busImage, userRoute, fg)                
+                else:
+                    st.warning(f"Route {userRoute} does not exist")    
+
+    except requests.exceptions.HTTPError as errh:
+        st.error("No response from the Transit. Please try again later.")
+        st.error(f"{errh.args[0]}")
+
+    except requests.exceptions.ReadTimeout as errrt:
+        st.error("Time out")
+        st.error(f"{errrt.args[0]}")
+
+    except requests.exceptions.ConnectionError as conerr:
+        st.error("Connection error")
+        st.error(f"{conerr.args[0]}")
+
+    except google.protobuf.message.DecodeError as gpmd:
+        st.error("Data error")
+        st.error(f"{gpmd.args[0]}")
     
-    st_folium(m,key="new", feature_group_to_add=fg,width = 800)
-
-main()
-
-
+    st_folium(m,key="new", feature_group_to_add=fg, use_container_width=True)
+    
+main()  
 
 
 
-if st.button("Time Stamp"):
-    st.write(logic.headerTime())
+
+
+# if st.button("Time Stamp"):
+#     st.write(logic.headerTime())
 
 
 
