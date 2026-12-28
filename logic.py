@@ -8,13 +8,15 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 
 # creating an empty message object
-feed = gtfs_realtime_pb2.FeedMessage()
+# feed = gtfs_realtime_pb2.FeedMessage()
 
 def getResponse():
     response = requests.get('https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb', timeout=1)
     response.raise_for_status()
     # deserializes binary data into a structured Protobuf message object
+    feed = gtfs_realtime_pb2.FeedMessage()
     feed.ParseFromString(response.content)
+    return feed
 
 def regexVali(inputText):
     pattern = re.compile(r"^(?=(?:[AB]*[0-9]){0,3}[AB]*$)[0-9]*(?:[AB][0-9]*)?$")
@@ -37,16 +39,16 @@ def addMarker(entity, busImage, map):
             icon=busIcon
         ).add_to(map)
 
-def routeExist (userInput):    
+def routeExist (feed, userInput):    
      for entity in feed.entity:
         if entity.vehicle.trip.route_id == userInput:
             return True
      
-def displayAllBuses(busImage, map):
-    for entity in feed.entity:
-        addMarker(entity, busImage, map)
+def displayAllBuses(feed, busImage, map):
+    for feed in feed.entity:
+        addMarker(feed, busImage, map)
 
-def displayUserRoute(busImage, userInput, map):
+def displayUserRoute(feed, busImage, userInput, map):
     for entity in feed.entity:
         if entity.vehicle.trip.route_id == userInput:
             addMarker(entity, busImage, map)
@@ -59,7 +61,7 @@ def gtfs_time_to_datetime(gtfs_time):
         date_object = "Not Available"
     return date_object
 
-def headerTime():
+def headerTime(feed):
     halifaxTZ = ZoneInfo("America/Halifax")
     headerTime = datetime.fromtimestamp(feed.header.timestamp, tz=halifaxTZ).time()
     return headerTime

@@ -8,27 +8,21 @@ import google.protobuf.message
 
 @st.fragment(run_every="10s")
 def main():
+
+    if "GoodData" not in st.session_state:
+        st.session_state.GoodData = None 
+
     st.title("Welcome to Bus Tracker")
 
     userRoute = st.text_input("Which route would you like to see?").title()
     busImage = Image.open('HalifaxBus.png').resize((60, 60))
     m = folium.Map(location=(44.645, -63.62), zoom_start=14)
     fg = folium.FeatureGroup(name="Marker")
-    
-    try:
-        logic.getResponse()
-        if not userRoute:
-            logic.displayAllBuses(busImage, fg)
-        else:
-            if not logic.regexVali(userRoute):
-                st.warning("Please enter a valid route!")    
-            else:
-                routeFound = logic.routeExist(userRoute)
-                if routeFound:
-                    logic.displayUserRoute(busImage, userRoute, fg)                
-                else:
-                    st.warning(f"Route {userRoute} does not exist")    
 
+    try:
+        st.session_state.GoodData = logic.getResponse()
+        # st.session_state.lastGoodUpdate = logic.headerTime(lastGoodData)
+    
     except requests.exceptions.HTTPError as errh:
         st.error("No response from the Transit. Please try again later.")
         st.error(f"{errh.args[0]}")
@@ -44,6 +38,22 @@ def main():
     except google.protobuf.message.DecodeError as gpmd:
         st.error("Data error")
         st.error(f"{gpmd.args[0]}")
+
+    lastGoodData = st.session_state.GoodData
+
+    if lastGoodData != None:
+        if not userRoute:
+                    logic.displayAllBuses(lastGoodData, busImage, fg)    
+        else:
+            if not logic.regexVali(userRoute):
+                st.warning("Please enter a valid route!")    
+            else:
+                routeFound = logic.routeExist(lastGoodData, userRoute)
+                if routeFound:
+                    logic.displayUserRoute(lastGoodData, busImage, userRoute, fg)
+            
+                else:
+                    st.warning(f"Route {userRoute} does not exist")    
 
     st_folium(m,key="new", 
               feature_group_to_add=fg, 
