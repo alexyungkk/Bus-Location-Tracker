@@ -6,9 +6,6 @@ import folium
 import requests
 import google.protobuf.message
 
-routeFound = False
-testTime = 0
-
 @st.fragment(run_every="10s")
 def main():
     st.title("Welcome to Bus Tracker")
@@ -17,7 +14,7 @@ def main():
     busImage = Image.open('HalifaxBus.png').resize((60, 60))
     m = folium.Map(location=(44.645, -63.62), zoom_start=14)
     fg = folium.FeatureGroup(name="Marker")
-
+    
     try:
         logic.getResponse()
         if not userRoute:
@@ -47,10 +44,17 @@ def main():
     except google.protobuf.message.DecodeError as gpmd:
         st.error("Data error")
         st.error(f"{gpmd.args[0]}")
-    
-    st_folium(m,key="new", feature_group_to_add=fg, use_container_width=True)
-    
+
+    st_folium(m,key="new", 
+              feature_group_to_add=fg, 
+              use_container_width=True, 
+              returned_objects=["last_object_clicked_popup"])
+
+
 main()  
+
+
+
 
 
 

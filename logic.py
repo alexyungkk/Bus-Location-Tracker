@@ -33,7 +33,7 @@ def addMarker(entity, busImage, map):
         folium.Marker(
             location=[busLat, busLong],
             tooltip= f"ID: {entity.id}, Route: {busRoute_id}, Time: {gtfs_time_to_datetime(busTime)}",
-            popup= f"speed: {busSpeed} km/h",
+            popup= folium.Popup(f"speed: {busSpeed} km/h"),
             icon=busIcon
         ).add_to(map)
 
@@ -50,8 +50,6 @@ def displayUserRoute(busImage, userInput, map):
     for entity in feed.entity:
         if entity.vehicle.trip.route_id == userInput:
             addMarker(entity, busImage, map)
-        else:
-            continue
 
 def gtfs_time_to_datetime(gtfs_time):
     if gtfs_time:
@@ -65,6 +63,8 @@ def headerTime():
     halifaxTZ = ZoneInfo("America/Halifax")
     headerTime = datetime.fromtimestamp(feed.header.timestamp, tz=halifaxTZ).time()
     return headerTime
+
+
 
 # print(datetime.fromtimestamp(feed.header.timestamp, tz=ZoneInfo("America/Halifax")).time())
 
