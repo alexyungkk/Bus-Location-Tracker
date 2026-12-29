@@ -7,79 +7,55 @@ import re
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
-# creating an empty message object
-# feed = gtfs_realtime_pb2.FeedMessage()
-
-def getResponse():
-    response = requests.get('https://gtfs.halifax.ca/realtime/Vehicle/VehiclePositions.pb', timeout=1)
+def fetch_feed(url):
+    response = requests.get(url, timeout=3)
     response.raise_for_status()
-    # deserializes binary data into a structured Protobuf message object
+    # creating an empty message object
     feed = gtfs_realtime_pb2.FeedMessage()
+    # deserializes binary data into a structured Protobuf message object
     feed.ParseFromString(response.content)
     return feed
 
-def regexVali(inputText):
-    pattern = re.compile(r"^(?=(?:[AB]*[0-9]){0,3}[AB]*$)[0-9]*(?:[AB][0-9]*)?$")
-    return pattern.match(inputText)
+def validate_route_input(inputText):
+    pattern = re.compile(r"^[0-9]{1,3}[ABC]?$")
+    return bool(pattern.match(inputText))
 
-def addMarker(entity, busImage, map):
-        data = entity.vehicle
-        busAngle = (360 - data.position.bearing)
-        busIcon = folium.features.CustomIcon(busImage.rotate(busAngle, expand=False))
-        busLat = data.position.latitude
-        busLong = data.position.longitude
-        busRoute_id = data.trip.route_id
-        busSpeed = f"{(data.position.speed * 60 * 60 / 1000):.2f}"
-        busTime = data.timestamp
+def add_marker(entity, bus_image, feature_group):
+    data = entity.vehicle
+    bus_angle = (360 - data.position.bearing)
+    bus_icon = folium.features.CustomIcon(bus_image.rotate(bus_angle, expand=False))
+    bus_lat = data.position.latitude
+    bus_long = data.position.longitude
+    busRoute_id = data.trip.route_id
+    bus_speed = f"{(data.position.speed * 60 * 60 / 1000):.2f}"
+    bus_time = data.timestamp
 
-        folium.Marker(
-            location=[busLat, busLong],
-            tooltip= f"ID: {entity.id}, Route: {busRoute_id}, Time: {gtfs_time_to_datetime(busTime)}",
-            popup= folium.Popup(f"speed: {busSpeed} km/h"),
-            icon=busIcon
-        ).add_to(map)
+    folium.Marker(
+        location=[bus_lat, bus_long],
+        tooltip= f"ID: {entity.id}, Route: {busRoute_id}, Time: {gtfs_to_local_time(bus_time)}",
+        popup= folium.Popup(f"speed: {bus_speed} km/h"),
+        icon=bus_icon
+    ).add_to(feature_group)
 
-def routeExist (feed, userInput):    
-     for entity in feed.entity:
-        if entity.vehicle.trip.route_id == userInput:
-            return True
-     
-def displayAllBuses(feed, busImage, map):
-    for feed in feed.entity:
-        addMarker(feed, busImage, map)
-
-def displayUserRoute(feed, busImage, userInput, map):
+def route_exists_in_feed (feed, user_input):    
     for entity in feed.entity:
-        if entity.vehicle.trip.route_id == userInput:
-            addMarker(entity, busImage, map)
+        if entity.vehicle.trip.route_id == user_input:
+            return True
+    return False
+     
+def display_all_buses(feed, bus_image, feature_group):
+    for entity in feed.entity:
+        add_marker(entity, bus_image, feature_group)
 
-def gtfs_time_to_datetime(gtfs_time):
+def display_user_route(feed, bus_image, user_input, feature_group):
+    for entity in feed.entity:
+        if entity.vehicle.trip.route_id == user_input:
+            add_marker(entity, bus_image, feature_group)
+
+def gtfs_to_local_time(gtfs_time):
     if gtfs_time:
-        halifaxTZ = ZoneInfo("America/Halifax")
-        date_object = datetime.fromtimestamp(gtfs_time, tz=halifaxTZ).time()
+        halifax_tz = ZoneInfo("America/Halifax")
+        local_time = datetime.fromtimestamp(gtfs_time, tz=halifax_tz).time()
     else:
-        date_object = "Not Available"
-    return date_object
-
-def headerTime(feed):
-    halifaxTZ = ZoneInfo("America/Halifax")
-    headerTime = datetime.fromtimestamp(feed.header.timestamp, tz=halifaxTZ).time()
-    return headerTime
-
-
-
-# print(datetime.fromtimestamp(feed.header.timestamp, tz=ZoneInfo("America/Halifax")).time())
-
-
-# with open("VehiclePositions.pb", "rb") as f:
-#     feed.ParseFromString(f.read())
-
-# feed.entity is a repeated-message collection by Protobuf library
-# for entity in feed.entity:
-#     print(entity)
-# bus = feed.entity[20]
-# busLat = bus.vehicle.position.latitude
-# busLong = bus.vehicle.position.longitude
-# busRoute_id = bus.vehicle.trip.route_id
-# busSpeed = bus.vehicle.position.speed
-# busAngle = bus.vehicle.position.bearing
+        local_time = "Not Available"
+    return local_time
