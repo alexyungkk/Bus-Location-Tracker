@@ -4,6 +4,10 @@
 
 A Python-based Streamlit web application that displays real-time Halifax Transit bus locations on an interactive map, helping passengers track buses on their selected routes.
 
+### Application Screenshot
+
+![Halifax Bus Location Tracker](screenshots/bus-tracker-desktop.png)
+
 ### Features
 
 - Real-time bus location tracking
